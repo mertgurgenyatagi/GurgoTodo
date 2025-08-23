@@ -96,10 +96,15 @@ class MainWindow(QMainWindow):
         add_list_button.clicked.connect(self.add_task_list)
         add_list_layout.addWidget(self.new_list_edit)
         add_list_layout.addWidget(add_list_button)
+        
+        delete_list_button = QPushButton("Delete List")
+        delete_list_button.clicked.connect(self.delete_task_list)
+        delete_list_button.setStyleSheet("background-color: #ffcccc;")
 
         left_layout.addWidget(QLabel("Task Lists"))
         left_layout.addWidget(self.list_widget)
         left_layout.addLayout(add_list_layout)
+        left_layout.addWidget(delete_list_button)
 
         # Right panel (Tasks)
         right_panel = QWidget()
@@ -213,6 +218,29 @@ class MainWindow(QMainWindow):
                             f"Type: {task.task_type.value}"
                         )
                         break
+
+    def delete_task_list(self):
+        current_item = self.list_widget.currentItem()
+        if not current_item:
+            QMessageBox.warning(self, "Warning", "Please select a task list to delete")
+            return
+
+        list_name = current_item.text()
+        reply = QMessageBox.question(
+            self,
+            "Confirm Deletion",
+            f"Are you sure you want to delete the list '{list_name}' and all its tasks?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No
+        )
+
+        if reply == QMessageBox.StandardButton.Yes:
+            self.data_store.delete_task_list(list_name)
+            if self.current_list == list_name:
+                self.current_list = None
+                self.task_list.clear()
+                self.history_list.clear()
+            self.load_task_lists()
 
 def main():
     print("Starting application...")
