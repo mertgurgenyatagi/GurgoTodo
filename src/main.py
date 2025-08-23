@@ -1,0 +1,229 @@
+import sys
+from datetime import datetime
+from PyQt6.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QPushButton, QLineEdit, QLabel, QListWidget, QCalendarWidget,
+    QDialog, QTextEdit, QComboBox, QMessageBox, QTabWidget
+)
+from PyQt6.QtCore import Qt, QDate
+from PyQt6.QtGui import QColor
+
+from models import Task, TaskType, TaskList
+from data_store import DataStore
+
+class TaskDialog(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Add Task")
+        self.setModal(True)
+        self.setup_ui()
+
+    def setup_ui(self):
+        layout = QVBoxLayout()
+
+        # Task title
+        self.title_edit = QLineEdit()
+        layout.addWidget(QLabel("Title:"))
+        layout.addWidget(self.title_edit)
+
+        # Task type
+        self.task_type = QComboBox()
+        self.task_type.addItems(["One-time", "Recurring"])
+        layout.addWidget(QLabel("Task Type:"))
+        layout.addWidget(self.task_type)
+
+        # Due date
+        self.calendar = QCalendarWidget()
+        layout.addWidget(QLabel("Due Date:"))
+        layout.addWidget(self.calendar)
+
+        # Description
+        self.description_edit = QTextEdit()
+        layout.addWidget(QLabel("Description:"))
+        layout.addWidget(self.description_edit)
+
+        # Buttons
+        button_layout = QHBoxLayout()
+        self.ok_button = QPushButton("OK")
+        self.cancel_button = QPushButton("Cancel")
+        self.ok_button.clicked.connect(self.accept)
+        self.cancel_button.clicked.connect(self.reject)
+        button_layout.addWidget(self.ok_button)
+        button_layout.addWidget(self.cancel_button)
+        layout.addLayout(button_layout)
+
+        self.setLayout(layout)
+
+    def get_task_data(self) -> Task:
+        title = self.title_edit.text()
+        description = self.description_edit.toPlainText()
+        due_date = self.calendar.selectedDate().toPyDate()
+        task_type = TaskType.RECURRING if self.task_type.currentText() == "Recurring" else TaskType.ONE_TIME
+
+        return Task(
+            title=title,
+            description=description,
+            due_date=datetime.combine(due_date, datetime.min.time()),
+            task_type=task_type
+        )
+
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("GurgoTodo")
+        self.setMinimumSize(800, 600)
+        self.data_store = DataStore()
+        self.current_list = None
+        self.setup_ui()
+        self.load_task_lists()
+
+    def setup_ui(self):
+        # Main widget and layout
+        main_widget = QWidget()
+        self.setCentralWidget(main_widget)
+        layout = QHBoxLayout(main_widget)
+
+        # Left panel (Task Lists)
+        left_panel = QWidget()
+        left_layout = QVBoxLayout(left_panel)
+        
+        self.list_widget = QListWidget()
+        self.list_widget.itemClicked.connect(self.on_list_selected)
+        
+        add_list_layout = QHBoxLayout()
+        self.new_list_edit = QLineEdit()
+        add_list_button = QPushButton("Add List")
+        add_list_button.clicked.connect(self.add_task_list)
+        add_list_layout.addWidget(self.new_list_edit)
+        add_list_layout.addWidget(add_list_button)
+
+        left_layout.addWidget(QLabel("Task Lists"))
+        left_layout.addWidget(self.list_widget)
+        left_layout.addLayout(add_list_layout)
+
+        # Right panel (Tasks)
+        right_panel = QWidget()
+        right_layout = QVBoxLayout(right_panel)
+
+        # Tab widget for active and completed tasks
+        self.tab_widget = QTabWidget()
+        
+        # Active tasks tab
+        active_tab = QWidget()
+        active_layout = QVBoxLayout(active_tab)
+        
+        self.task_list = QListWidget()
+        self.task_list.itemClicked.connect(self.show_task_details)
+        
+        add_task_button = QPushButton("Add Task")
+        add_task_button.clicked.connect(self.add_task)
+        complete_task_button = QPushButton("Mark Complete")
+        complete_task_button.clicked.connect(self.complete_task)
+
+        active_layout.addWidget(self.task_list)
+        active_layout.addWidget(add_task_button)
+        active_layout.addWidget(complete_task_button)
+
+        # History tab
+        history_tab = QWidget()
+        history_layout = QVBoxLayout(history_tab)
+        self.history_list = QListWidget()
+        history_layout.addWidget(self.history_list)
+
+        self.tab_widget.addTab(active_tab, "Active Tasks")
+        self.tab_widget.addTab(history_tab, "History")
+
+        right_layout.addWidget(self.tab_widget)
+
+        # Add panels to main layout
+        layout.addWidget(left_panel, 1)
+        layout.addWidget(right_panel, 2)
+
+    def load_task_lists(self):
+        self.list_widget.clear()
+        for task_list in self.data_store.get_task_lists():
+            self.list_widget.addItem(task_list.name)
+
+    def add_task_list(self):
+        name = self.new_list_edit.text().strip()
+        if name:
+            self.data_store.add_task_list(name)
+            self.new_list_edit.clear()
+            self.load_task_lists()
+
+    def on_list_selected(self, item):
+        self.current_list = item.text()
+        self.load_tasks()
+
+    def load_tasks(self):
+        if not self.current_list:
+            return
+
+        self.task_list.clear()
+        self.history_list.clear()
+
+        for task_list in self.data_store.get_task_lists():
+            if task_list.name == self.current_list:
+                # Active tasks
+                for task in task_list.tasks:
+                    item = QListWidget.Item(f"{task.title} (Due: {task.due_date.strftime('%Y-%m-%d')})")
+                    if task.due_date.date() < datetime.now().date():
+                        item.setForeground(QColor("red"))
+                    self.task_list.addItem(item)
+
+                # Completed tasks
+                for task in task_list.completed_tasks:
+                    self.history_list.addItem(
+                        f"{task.title} (Completed: {task.completed_date.strftime('%Y-%m-%d')})"
+                    )
+
+    def add_task(self):
+        if not self.current_list:
+            QMessageBox.warning(self, "Warning", "Please select a task list first")
+            return
+
+        dialog = TaskDialog(self)
+        if dialog.exec():
+            task = dialog.get_task_data()
+            self.data_store.add_task(self.current_list, task)
+            self.load_tasks()
+
+    def complete_task(self):
+        if not self.current_list:
+            return
+
+        current_item = self.task_list.currentItem()
+        if current_item:
+            task_title = current_item.text().split(" (Due")[0]
+            self.data_store.complete_task(self.current_list, task_title)
+            self.load_tasks()
+
+    def show_task_details(self, item):
+        task_title = item.text().split(" (Due")[0]
+        for task_list in self.data_store.get_task_lists():
+            if task_list.name == self.current_list:
+                for task in task_list.tasks:
+                    if task.title == task_title:
+                        QMessageBox.information(
+                            self,
+                            "Task Details",
+                            f"Title: {task.title}\n\n"
+                            f"Description: {task.description}\n\n"
+                            f"Due Date: {task.due_date.strftime('%Y-%m-%d')}\n"
+                            f"Type: {task.task_type.value}"
+                        )
+                        break
+
+def main():
+    print("Starting application...")
+    app = QApplication(sys.argv)
+    print("Created QApplication")
+    window = MainWindow()
+    print("Created MainWindow")
+    window.show()
+    print("Showing window")
+    sys.exit(app.exec())
+
+if __name__ == "__main__":
+    print("Script is running directly")
+    main()

@@ -1,0 +1,14 @@
+{
+  "task_lists": [
+    {
+      "name": "Personal",
+      "tasks": [],
+      "completed_tasks": []
+    },
+    {
+      "name": "Work",
+      "tasks": [],
+      "completed_tasks": []
+    }
+  ]
+}
