@@ -4,9 +4,11 @@ from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QLineEdit, QLabel, QListWidget, QCalendarWidget,
     QDialog, QTextEdit, QComboBox, QMessageBox, QTabWidget, QListWidgetItem,
-    QFrame
+    QFrame, QCheckBox
 )
 from PyQt6.QtCore import Qt, QDate, QSize
+from PyQt6.QtGui import QIcon
+import os
 from PyQt6.QtCore import Qt, QDate
 from PyQt6.QtGui import QColor
 
@@ -74,6 +76,12 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("GurgoTodo")
         self.setMinimumSize(800, 600)
+        
+        # Set up application icon
+        icon_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'icons', 'check.png')
+        self.app_icon = QIcon(icon_path)
+        self.setWindowIcon(self.app_icon)
+        
         self.data_store = DataStore()
         self.current_list = None
         self.setup_ui()
@@ -124,12 +132,9 @@ class MainWindow(QMainWindow):
         
         add_task_button = QPushButton("Add Task")
         add_task_button.clicked.connect(self.add_task)
-        complete_task_button = QPushButton("Mark Complete")
-        complete_task_button.clicked.connect(self.complete_task)
 
         active_layout.addWidget(self.task_list)
         active_layout.addWidget(add_task_button)
-        active_layout.addWidget(complete_task_button)
 
         # History tab
         history_tab = QWidget()
@@ -185,6 +190,12 @@ class MainWindow(QMainWindow):
                 minutes_left = time_diff.seconds // 60
                 return f"({minutes_left} minutes left   {due_date.strftime('%d/%m/%Y')})"
 
+    def on_checkbox_clicked(self, task_title):
+        if not self.current_list:
+            return
+        self.data_store.complete_task(self.current_list, task_title)
+        self.load_tasks()
+
     def load_tasks(self):
         if not self.current_list:
             return
@@ -203,6 +214,14 @@ class MainWindow(QMainWindow):
                     container = QWidget()
                     layout = QHBoxLayout(container)
                     layout.setContentsMargins(5, 2, 5, 2)
+
+                    # Checkbox on the far left
+                    checkbox = QCheckBox()
+                    # Set custom checkbox icon
+                    icon_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'icons', 'check.png')
+                    checkbox.setIcon(QIcon(icon_path))
+                    checkbox.clicked.connect(lambda checked, t=task.title: self.on_checkbox_clicked(t))
+                    layout.addWidget(checkbox)
 
                     # Task title on the left
                     title_label = QLabel(task.title)
@@ -241,15 +260,7 @@ class MainWindow(QMainWindow):
             self.data_store.add_task(self.current_list, task)
             self.load_tasks()
 
-    def complete_task(self):
-        if not self.current_list:
-            return
-
-        current_item = self.task_list.currentItem()
-        if current_item:
-            task_title = current_item.text().split(" (Due")[0]
-            self.data_store.complete_task(self.current_list, task_title)
-            self.load_tasks()
+    # Removed complete_task method as it's replaced by checkbox functionality
 
     def show_task_details(self, item):
         task_title = item.text().split(" (Due")[0]
@@ -293,6 +304,11 @@ class MainWindow(QMainWindow):
 def main():
     print("Starting application...")
     app = QApplication(sys.argv)
+    
+    # Set application icon
+    icon_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'icons', 'check.png')
+    app.setWindowIcon(QIcon(icon_path))
+    
     print("Created QApplication")
     window = MainWindow()
     print("Created MainWindow")
