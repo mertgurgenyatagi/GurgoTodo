@@ -217,9 +217,6 @@ class MainWindow(QMainWindow):
 
                     # Checkbox on the far left
                     checkbox = QCheckBox()
-                    # Set custom checkbox icon
-                    icon_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'icons', 'check.png')
-                    checkbox.setIcon(QIcon(icon_path))
                     checkbox.clicked.connect(lambda checked, t=task.title: self.on_checkbox_clicked(t))
                     layout.addWidget(checkbox)
 
