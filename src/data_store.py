@@ -68,3 +68,10 @@ class DataStore:
                         task_list.tasks.remove(task)
                         self.save_data()
                         break
+
+    def delete_task(self, list_name: str, task_title: str):
+        for task_list in self.task_lists:
+            if task_list.name == list_name:
+                task_list.tasks = [t for t in task_list.tasks if t.title != task_title]
+                self.save_data()
+                break

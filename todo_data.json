@@ -1,0 +1,52 @@
+{
+  "task_lists": [
+    {
+      "name": "Personal",
+      "tasks": [
+        {
+          "title": "",
+          "description": "",
+          "due_date": "2025-08-24T00:00:00",
+          "task_type": "one_time",
+          "completed": false,
+          "completed_date": null,
+          "recurrence_pattern": null
+        },
+        {
+          "title": "asdasd",
+          "description": "",
+          "due_date": "2025-08-24T00:00:00",
+          "task_type": "one_time",
+          "completed": false,
+          "completed_date": null,
+          "recurrence_pattern": null
+        },
+        {
+          "title": "asdads",
+          "description": "",
+          "due_date": "2025-08-25T00:00:00",
+          "task_type": "one_time",
+          "completed": false,
+          "completed_date": null,
+          "recurrence_pattern": null
+        }
+      ],
+      "completed_tasks": []
+    },
+    {
+      "name": "Work",
+      "tasks": [],
+      "completed_tasks": [
+        {
+          "title": "asdasd",
+          "description": "",
+          "due_date": "2025-08-24T00:00:00",
+          "task_type": "one_time",
+          "completed": true,
+          "completed_date": "2025-08-24T13:43:01.312712",
+          "recurrence_pattern": null
+        }
+      ]
+    }
+  ]
+}

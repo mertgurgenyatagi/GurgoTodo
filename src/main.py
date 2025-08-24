@@ -186,18 +186,26 @@ class MainWindow(QMainWindow):
         active_layout.setContentsMargins(10, 10, 10, 10)
         active_layout.setSpacing(10)
         
-        # Add task button at the top
+        # Add buttons at the top
+        button_container = QWidget()
+        button_layout = QHBoxLayout(button_container)
+        button_layout.setContentsMargins(0, 0, 0, 0)
+        
         add_task_button = QPushButton("New")
         add_task_button.clicked.connect(self.add_task)
-        add_task_button_container = QWidget()
-        add_task_button_layout = QHBoxLayout(add_task_button_container)
-        add_task_button_layout.addWidget(add_task_button)
-        add_task_button_layout.addStretch()
+        
+        delete_task_button = QPushButton("Delete")
+        delete_task_button.clicked.connect(self.delete_selected_task)
+        
+        button_layout.addWidget(add_task_button)
+        button_layout.addWidget(delete_task_button)
+        button_layout.addStretch()
+        
+        active_layout.addWidget(button_container)
         
         self.task_list = QListWidget()
         self.task_list.itemClicked.connect(self.show_task_details)
-        
-        # Set background color for the task list
+        self.task_list.setSelectionMode(QListWidget.SelectionMode.SingleSelection)        # Set background color for the task list
         self.task_list.setStyleSheet("""
             QListWidget {
                 background-color: white;
@@ -212,7 +220,6 @@ class MainWindow(QMainWindow):
             }
         """)
 
-        active_layout.addWidget(add_task_button_container)
         active_layout.addWidget(self.task_list)
 
         # History tab
@@ -408,6 +415,39 @@ class MainWindow(QMainWindow):
         if dialog.exec():
             task = dialog.get_task_data()
             self.data_store.add_task(self.current_list, task)
+            self.load_tasks()
+
+    def delete_selected_task(self):
+        current_item = self.task_list.currentItem()
+        if not current_item:
+            QMessageBox.warning(self, "Warning", "Please select a task to delete")
+            return
+
+        widget = self.task_list.itemWidget(current_item)
+        if not widget:
+            return
+
+        # Get the task title from the widget
+        title_label = widget.layout().itemAt(1).widget()  # The label is the second widget in the layout
+        task_title = title_label.text()
+        
+        # If we're in master list view, extract the actual title
+        if self.is_master_list and "[" in task_title and "]" in task_title:
+            task_title, list_name = task_title.split(" [", 1)
+            list_name = list_name.rstrip("]")
+        else:
+            list_name = self.current_list
+
+        reply = QMessageBox.question(
+            self,
+            "Confirm Deletion",
+            f"Are you sure you want to delete the task '{task_title}'?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No
+        )
+
+        if reply == QMessageBox.StandardButton.Yes:
+            self.data_store.delete_task(list_name, task_title)
             self.load_tasks()
 
     # Removed complete_task method as it's replaced by checkbox functionality
