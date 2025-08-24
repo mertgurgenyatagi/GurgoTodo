@@ -3,7 +3,7 @@ from datetime import datetime
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QLineEdit, QLabel, QListWidget, QCalendarWidget,
-    QDialog, QTextEdit, QComboBox, QMessageBox, QTabWidget
+    QDialog, QTextEdit, QComboBox, QMessageBox, QTabWidget, QListWidgetItem
 )
 from PyQt6.QtCore import Qt, QDate
 from PyQt6.QtGui import QColor
@@ -171,7 +171,7 @@ class MainWindow(QMainWindow):
             if task_list.name == self.current_list:
                 # Active tasks
                 for task in task_list.tasks:
-                    item = QListWidget.Item(f"{task.title} (Due: {task.due_date.strftime('%Y-%m-%d')})")
+                    item = QListWidgetItem(f"{task.title} (Due: {task.due_date.strftime('%Y-%m-%d')})")
                     if task.due_date.date() < datetime.now().date():
                         item.setForeground(QColor("red"))
                     self.task_list.addItem(item)
