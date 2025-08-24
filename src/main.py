@@ -3,8 +3,10 @@ from datetime import datetime
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QLineEdit, QLabel, QListWidget, QCalendarWidget,
-    QDialog, QTextEdit, QComboBox, QMessageBox, QTabWidget, QListWidgetItem
+    QDialog, QTextEdit, QComboBox, QMessageBox, QTabWidget, QListWidgetItem,
+    QFrame
 )
+from PyQt6.QtCore import Qt, QDate, QSize
 from PyQt6.QtCore import Qt, QDate
 from PyQt6.QtGui import QColor
 
@@ -160,6 +162,29 @@ class MainWindow(QMainWindow):
         self.current_list = item.text()
         self.load_tasks()
 
+    def get_time_remaining(self, due_date):
+        now = datetime.now()
+        time_diff = due_date - now
+
+        if time_diff.total_seconds() < 0:
+            days_overdue = abs(time_diff.days)
+            if days_overdue == 0:
+                hours_overdue = abs(time_diff.seconds) // 3600
+                if hours_overdue == 0:
+                    minutes_overdue = abs(time_diff.seconds) // 60
+                    return f"({minutes_overdue} minutes overdue   {due_date.strftime('%d/%m/%Y')})"
+                return f"({hours_overdue} hours overdue   {due_date.strftime('%d/%m/%Y')})"
+            return f"({days_overdue} days overdue   {due_date.strftime('%d/%m/%Y')})"
+        else:
+            if time_diff.days > 0:
+                return f"({time_diff.days} days left   {due_date.strftime('%d/%m/%Y')})"
+            else:
+                hours_left = time_diff.seconds // 3600
+                if hours_left > 0:
+                    return f"({hours_left} hours left   {due_date.strftime('%d/%m/%Y')})"
+                minutes_left = time_diff.seconds // 60
+                return f"({minutes_left} minutes left   {due_date.strftime('%d/%m/%Y')})"
+
     def load_tasks(self):
         if not self.current_list:
             return
@@ -167,19 +192,42 @@ class MainWindow(QMainWindow):
         self.task_list.clear()
         self.history_list.clear()
 
+        # Set fixed width for task list to enable proper alignment
+        self.task_list.setFixedWidth(400)
+
         for task_list in self.data_store.get_task_lists():
             if task_list.name == self.current_list:
                 # Active tasks
                 for task in task_list.tasks:
-                    item = QListWidgetItem(f"{task.title} (Due: {task.due_date.strftime('%Y-%m-%d')})")
-                    if task.due_date.date() < datetime.now().date():
-                        item.setForeground(QColor("red"))
+                    # Create a widget to hold the task information
+                    container = QWidget()
+                    layout = QHBoxLayout(container)
+                    layout.setContentsMargins(5, 2, 5, 2)
+
+                    # Task title on the left
+                    title_label = QLabel(task.title)
+                    layout.addWidget(title_label)
+
+                    # Add stretching space between title and date
+                    layout.addStretch()
+
+                    # Time remaining and date on the right
+                    time_text = self.get_time_remaining(task.due_date)
+                    time_label = QLabel(time_text)
+                    if task.due_date < datetime.now():
+                        time_label.setStyleSheet("color: red;")
+                    layout.addWidget(time_label)
+
+                    # Create list item and set the widget
+                    item = QListWidgetItem()
+                    item.setSizeHint(container.sizeHint())
                     self.task_list.addItem(item)
+                    self.task_list.setItemWidget(item, container)
 
                 # Completed tasks
                 for task in task_list.completed_tasks:
                     self.history_list.addItem(
-                        f"{task.title} (Completed: {task.completed_date.strftime('%Y-%m-%d')})"
+                        f"{task.title} (Completed: {task.completed_date.strftime('%d/%m/%Y')})"
                     )
 
     def add_task(self):
