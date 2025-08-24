@@ -242,8 +242,9 @@ class MainWindow(QMainWindow):
 
                 # Completed tasks
                 for task in task_list.completed_tasks:
+                    completion_date = task.completed_date.strftime('%d/%m/%Y') if task.completed_date else 'Unknown'
                     self.history_list.addItem(
-                        f"{task.title} (Completed: {task.completed_date.strftime('%d/%m/%Y')})"
+                        f"{task.title} (Completed: {completion_date})"
                     )
 
     def add_task(self):

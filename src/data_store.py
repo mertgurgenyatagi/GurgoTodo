@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from typing import List, Optional
+from datetime import datetime
 from models import TaskList, Task
 
 class DataStore:
@@ -62,6 +63,7 @@ class DataStore:
                 for task in task_list.tasks:
                     if task.title == task_title:
                         task.completed = True
+                        task.completed_date = datetime.now()
                         task_list.completed_tasks.append(task)
                         task_list.tasks.remove(task)
                         self.save_data()
